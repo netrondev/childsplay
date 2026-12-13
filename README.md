@@ -1,0 +1,91 @@
+# Childsplay
+
+A fullscreen game for toddlers who want to smash the keyboard, wave the mouse
+and mash controllers. Every key, click and button does something nice, nothing
+can be lost, and they can't get out by accident.
+
+    ./play.sh                     # build and play
+    ./play.sh --game "froggy hop" # go straight into one game
+    ./install.sh                  # add it to your app launcher
+
+**To leave a game, hold ESC for 5 seconds.** Five dots at the top count along.
+In the menu, hold the "Hold to quit" button to close the game.
+
+Building needs [Rust](https://rustup.rs) and, on Linux, the usual development
+packages. On Ubuntu or Debian: `sudo apt install build-essential pkg-config
+libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev`.
+
+**Flashing lights:** Fireworks is bright and busy, with many quick bursts. If
+your child may be sensitive to light, watch it yourself first.
+
+## The games
+
+| Game | What happens |
+| --- | --- |
+| Bubbles | Touch a bubble with the pointer to pop it. Keys pop the bubble nearest their place on the keyboard. |
+| Fireworks | Every key launches a rocket, and the mouse paints glowing trails. |
+| Painting | Moving the mouse paints, no button needed. Clicks splat, keys stamp pictures, the wheel changes the brush. |
+| Froggy Hop | Any key hops forward; arrows and W/A/S/D steer. Cars honk and bounce you back a step; nobody gets hurt. |
+| Rabbit Run | The world rolls by. Any key jumps, up to three times in the air. Collect treats, bounce on mushrooms. |
+| Catch Me | Pointing practice: reach an animal and it says hello. Eight friends make a party. |
+| Animals | Fifteen animals with real recordings. Each key belongs to the animal at its place on the keyboard. |
+| Letters | Press a letter to see it, hear it and meet something that starts with it. |
+| Counting | Press a number and that many animals arrive, counted out loud. |
+| Music | A rainbow xylophone. All the notes fit together, whatever gets mashed. |
+
+The keyboard, the mouse and each controller are separate players, so two
+children can share one computer without sharing one frog. The mouse gets its own
+animal in Froggy Hop and Rabbit Run with its first click, and a controller joins
+when a button is pressed or a stick is pushed.
+
+Touchscreens work too: a finger is the same player as the mouse.
+
+The menu has a sound level (normal, quiet or off) and a switch for the
+background tune. Both are remembered, in `~/.config/childsplay/settings`. Volume keys don't work during a game, because they belong to
+the desktop shortcuts that are blocked.
+
+## What is blocked, and what can't be
+
+During a game, on Wayland, the desktop is asked to pass its shortcuts to the
+game (SUPER, ALT+TAB, ALT+F4 and so on). Your normal shortcuts come back in the
+menu, and also if the game ever crashes. The mouse is kept inside the window and
+the screen won't go to sleep.
+
+No app can block these, so keep them in mind:
+
+* CTRL+ALT+F1 to F12 (switches to a text console; CTRL+ALT+F1 or F2 usually goes back)
+* The power and sleep buttons
+* Touchpad gestures and touchscreen edge swipes, such as a three-finger swipe to
+  another workspace. On a laptop, turn those off or plug in a mouse and cover the
+  touchpad.
+* On X11, desktop shortcuts are not blocked. Use Wayland.
+
+If your desktop refuses the lock or takes it back, the menu warns you after that
+game. The
+log prints `desktop shortcuts are blocked` when it is active. Some
+desktops, such as GNOME, ask for permission the first time. On Hyprland, binds
+with the `p` flag (`bindp`) deliberately ignore this lock.
+
+## For developers
+
+    cargo test                                  # unit tests
+    cargo run -- --selftest shots               # plays every game without a window
+    cargo run -- --selftest shots --size 1024x768 --game letters
+    cargo run -- --windowed
+
+The self test mashes keys, mouse and two pretend controllers, takes screenshots,
+and checks that mashing or a short ESC hold never leaves a game. It also sends
+every kind of input to every game (modifiers, media keys, wheel, touch, triggers,
+things held down) and fails if the game doesn't answer in the same frame.
+
+`tools/` holds the scripts that made the pictures, the voice and the animal
+recordings. You only need
+them to add more.
+
+## Credits
+
+Pictures: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL
+Open Font License 1.1 (`assets/LICENSE-noto-emoji.txt`). Font: Lato by Łukasz
+Dziedzic, SIL Open Font License 1.1 (`assets/LICENSE-lato.txt`). Voice: made with Piper, using a model
+trained on the public-domain LJ Speech recordings. Animal recordings: see
+`assets/animals/CREDITS.md`. Made with Bevy.
