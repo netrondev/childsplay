@@ -1,6 +1,8 @@
 # Childsplay
 
-![The menu and all ten games being played](docs/childsplay.gif)
+[![The menu and all ten games being played](docs/childsplay.gif)](https://youtu.be/vt0j_F0cGHo)
+
+[Watch the video with sound on YouTube](https://youtu.be/vt0j_F0cGHo)
 
 A fullscreen game for toddlers who want to smash the keyboard, wave the mouse
 and mash controllers. Every key, click and button does something nice, nothing
