@@ -1,0 +1,137 @@
+{
+ "cow": {
+  "file": "cow.ogg",
+  "title": "Single Cow Moo.ogg",
+  "page": "https://commons.wikimedia.org/wiki/File:Single_Cow_Moo.ogg",
+  "license": "CC BY-SA 4.0",
+  "author": "MichaeltheFox8621",
+  "start": 0.95,
+  "length": 1.8
+ },
+ "sheep": {
+  "file": "sheep.ogg",
+  "title": "Sheep bleating.ogg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg",
+  "license": "Public domain",
+  "author": "earthcalling",
+  "start": 5.4,
+  "length": 1.8
+ },
+ "dog": {
+  "file": "dog.ogg",
+  "title": "Barking of a dog.ogg",
+  "page": "https://commons.wikimedia.org/wiki/File:Barking_of_a_dog.ogg",
+  "license": "CC BY-SA 3.0",
+  "author": "Amada44",
+  "start": 0.95,
+  "length": 1.2
+ },
+ "cat": {
+  "title": "Meow.ogg",
+  "page": "https://commons.wikimedia.org/wiki/File:Meow.ogg",
+  "license": "CC BY-SA 3.0",
+  "author": "The original uploader was Dcrosby at English Wikipedia.",
+  "file": "cat_2.ogg",
+  "start": 0,
+  "length": 0.9
+ },
+ "horse": {
+  "title": "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga",
+  "page": "https://commons.wikimedia.org/wiki/File:Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga",
+  "license": "CC BY 4.0",
+  "author": "Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E",
+  "file": "horse_5.oga",
+  "start": 3.8,
+  "length": 2.8
+ },
+ "donkey": {
+  "file": "donkey.wav",
+  "title": "157763 felix-blume a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav",
+  "page": "https://commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav",
+  "license": "CC0",
+  "author": "felix-blume",
+  "start": 6.1,
+  "length": 2.4
+ },
+ "pig": {
+  "file": "2-37870-A-2.wav",
+  "title": "Pigs-01.flac",
+  "page": "https://freesound.org/people/Erdie/sounds/37870/",
+  "author": "Erdie",
+  "license": "CC BY 3.0",
+  "start": 1.6,
+  "length": 1.8
+ },
+ "hen": {
+  "file": "4-232495-A-6.wav",
+  "title": "Polish hen cackling.wav",
+  "page": "https://freesound.org/people/eksaa/sounds/232495/",
+  "author": "eksaa",
+  "license": "CC0",
+  "start": 2.8,
+  "length": 2.1
+ },
+ "frog": {
+  "file": "frog.oga",
+  "title": "Single Frog Croak.oga",
+  "page": "https://commons.wikimedia.org/wiki/File:Single_Frog_Croak.oga",
+  "license": "CC BY-SA 4.0",
+  "author": "MichaeltheFox8621",
+  "start": 1.2,
+  "length": 1.85
+ },
+ "rooster": {
+  "file": "rooster.ogg",
+  "title": "Small rooster crowing.ogg",
+  "page": "https://commons.wikimedia.org/wiki/File:Small_rooster_crowing.ogg",
+  "license": "Public domain",
+  "author": "alys",
+  "start": 2.4,
+  "length": 1.95
+ },
+ "lion": {
+  "file": "lion.ogg",
+  "title": "Lion raring-sound1TamilNadu178.ogg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lion_raring-sound1TamilNadu178.ogg",
+  "license": "Public domain",
+  "author": "த*உழவன்",
+  "start": 0.3,
+  "length": 2.2
+ },
+ "elephant": {
+  "file": "elephant.ogg",
+  "title": "Elephant voice - trumpeting.ogg",
+  "page": "https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg",
+  "license": "CC0",
+  "author": "தகவலுழவன்",
+  "start": 0.22,
+  "length": 1.2
+ },
+ "owl": {
+  "title": "Strix varia - Barred Owl XC446889.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Strix_varia_-_Barred_Owl_XC446889.mp3",
+  "license": "CC BY-SA 4.0",
+  "author": "Michael & Katie LaTour",
+  "file": "owl_3.mp3",
+  "start": 8.4,
+  "length": 2.1
+ },
+ "bee": {
+  "file": "bee.ogg",
+  "title": "Bombus buzz.ogg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bombus_buzz.ogg",
+  "license": "Public domain",
+  "author": "Mysid",
+  "start": 5.1,
+  "length": 2.0
+ },
+ "monkey": {
+  "file": "monkey.ogg",
+  "title": "Pant-hoot call made by a male chimpanzee.ogg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pant-hoot_call_made_by_a_male_chimpanzee.ogg",
+  "license": "CC BY 4.0",
+  "author": "Pawel Fedurek et al.",
+  "start": 7.4,
+  "length": 2.4
+ }
+}

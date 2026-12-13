@@ -82,6 +82,9 @@ things held down) and fails if the game doesn't answer in the same frame.
 recordings. You only need
 them to add more.
 
+The prompts that made this game are in [docs/PROMPTS.md](docs/PROMPTS.md), and the whole
+session is in [docs/SESSION.md](docs/SESSION.md).
+
 ## Credits
 
 Pictures: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL
