@@ -10,7 +10,7 @@ use crate::{
 };
 use bevy::{
     prelude::*,
-    window::{CursorGrabMode, CursorOptions, PrimaryWindow, RawHandleWrapper},
+    window::{CursorGrabMode, CursorOptions, PrimaryWindow},
 };
 
 pub const HOLD_SECONDS: f32 = 5.0;
@@ -41,6 +41,7 @@ impl EscHold {
 }
 
 /// Whether the desktop really hands over its shortcuts during a game.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))] // only Wayland has this lock
 #[derive(Resource, Clone, Copy, Debug, Default, PartialEq)]
 pub enum ShortcutLock {
     /// No game was played yet.
@@ -147,7 +148,7 @@ fn hold_mouse(
 #[cfg(target_os = "linux")]
 mod wayland {
     use super::*;
-    use bevy::window::WindowCloseRequested;
+    use bevy::window::RawHandleWrapper;
     use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
     use wayland_client::{
         Connection, Dispatch, EventQueue, Proxy, QueueHandle,
@@ -305,20 +306,11 @@ mod wayland {
         mut state: NonSendMut<Status>,
         scene: Res<State<Scene>>,
         window: Query<&RawHandleWrapper, With<PrimaryWindow>>,
-        mut close: MessageReader<WindowCloseRequested>,
-        mut exit: MessageWriter<AppExit>,
         mut report: ResMut<ShortcutLock>,
         (mut playing, mut active): (Local<f32>, Local<bool>),
         time: Res<Time<Real>>,
     ) {
         let mut events = Events::default();
-        if close.read().count() > 0 {
-            if scene.in_game() {
-                info!("ignored a request to close the window; quit from the menu");
-            } else {
-                exit.write(AppExit::Success);
-            }
-        }
         let Ok(handle) = window.single() else {
             *state = Status::Untried;
             return;
@@ -356,6 +348,7 @@ mod wayland {
 
 /// What to tell the parents, once it is clear. The desktop gets two seconds to
 /// answer, and it may change its mind during a game.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))] // only Wayland has this lock
 fn judge(playing: f32, active: bool, broken: bool) -> Option<ShortcutLock> {
     if broken || (playing > 2.0 && !active) {
         Some(ShortcutLock::Fails)

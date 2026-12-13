@@ -1,0 +1,91 @@
+name: Release
+
+# Pushing a version tag (`git tag v0.1.0 && git push origin v0.1.0`) builds the
+# game for Linux and Windows and publishes both as a GitHub release. The tag has
+# to match the version in Cargo.toml.
+#
+# Running it by hand (Actions > Release > Run workflow) only builds: the archives
+# are then the run's artifacts, and nothing is published.
+#
+# Never add a pull_request trigger: this repository is public, and that would run
+# strangers' code on our own machines.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  build:
+    name: Build (${{ matrix.system }})
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: linux
+            image: ubuntu:22.04
+          - system: windows
+            image: ubuntu:26.04
+    # The build brings its own tools, so it needs nothing from the runner but Docker.
+    container: ${{ matrix.image }}
+    env:
+      CARGO_TERM_COLOR: always
+      # Leaves room for the other jobs on these machines.
+      CARGO_BUILD_JOBS: 12
+    steps:
+      - name: Git
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates > /dev/null
+
+      - uses: actions/checkout@v7
+        with:
+          # Keeps target/, so the next build is quicker.
+          clean: false
+          persist-credentials: false
+
+      - name: Check the tag
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "The tag is $GITHUB_REF_NAME, but Cargo.toml says $version"; exit 1; }
+
+      - name: Build
+        run: tools/release/build.sh ${{ matrix.system }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.system }}
+          path: dist/childsplay-*-${{ matrix.system }}.*
+          if-no-files-found: error
+
+  # On GitHub's own machine: the only job that may write to the repository.
+  publish:
+    name: Publish the release
+    needs: build
+    if: github.ref_type == 'tag' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create the release
+        run: |
+          cd dist
+          # Also without the version, so releases/latest/download/<name> always works.
+          for file in childsplay-"$GITHUB_REF_NAME"-*; do cp "$file" "${file/-$GITHUB_REF_NAME/}"; done
+          sha256sum childsplay-* > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" ./* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Childsplay $GITHUB_REF_NAME" --generate-notes

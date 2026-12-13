@@ -3,6 +3,9 @@
 //! Every key, click and controller button does something nice, nothing can be
 //! lost, and the only way out of a game is holding ESC for five seconds.
 
+// Windows would otherwise open a text console behind the game.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod animal_clips;
 mod art;
 mod emoji;
@@ -127,7 +130,8 @@ fn main() {
                 visible: false,
                 ..default()
             }),
-            // ALT+F4 and friends must not end the fun. Quit from the menu.
+            // ALT+F4 and friends never close the game, not even in the menu.
+            // "Hold to quit" does.
             close_when_requested: false,
             ..default()
         }));
