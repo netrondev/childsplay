@@ -8,6 +8,17 @@ A fullscreen game for toddlers who want to smash the keyboard, wave the mouse
 and mash controllers. Every key, click and button does something nice, nothing
 can be lost, and they can't get out by accident.
 
+## Download
+
+* [Windows](https://github.com/netrondev/childsplay/releases/latest/download/childsplay-x86_64-windows.zip):
+  unzip it and start `childsplay.exe`. Windows may warn about an unknown app the
+  first time, because the program isn't signed.
+* [Linux](https://github.com/netrondev/childsplay/releases/latest/download/childsplay-x86_64-linux.tar.gz):
+  unpack it and start `childsplay`. Made for Ubuntu 22.04 or newer, and other
+  systems from 2022 on.
+
+Or build it yourself:
+
     ./play.sh                     # build and play
     ./play.sh --game "froggy hop" # go straight into one game
     ./install.sh                  # add it to your app launcher
@@ -56,6 +67,13 @@ game (SUPER, ALT+TAB, ALT+F4 and so on). Your normal shortcuts come back in the
 menu, and also if the game ever crashes. The mouse is kept inside the window and
 the screen won't go to sleep.
 
+**On Windows, shortcuts are not blocked.** The Windows key, ALT+TAB and
+CTRL+ALT+DEL still work during a game, so a toddler can end up on the desktop.
+Pressing SHIFT five times can also open the Sticky Keys question; you can switch
+that off in Windows' accessibility settings.
+
+ALT+F4 never closes the game, on any system, not even in the menu.
+
 No app can block these, so keep them in mind:
 
 * CTRL+ALT+F1 to F12 (switches to a text console; CTRL+ALT+F1 or F2 usually goes back)
@@ -82,6 +100,10 @@ The self test mashes keys, mouse and two pretend controllers, takes screenshots,
 and checks that mashing or a short ESC hold never leaves a game. It also sends
 every kind of input to every game (modifiers, media keys, wheel, touch, triggers,
 things held down) and fails if the game doesn't answer in the same frame.
+
+Pushing a tag such as `v0.1.0` builds the Linux and Windows downloads and publishes
+them (`.github/workflows/release.yml`). `tools/release/build.sh linux` (or `windows`)
+does the same build on your own computer, and installs nothing.
 
 `tools/` holds the scripts that made the pictures, the voice and the animal
 recordings. You only need
