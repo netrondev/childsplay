@@ -234,14 +234,19 @@ fn open(mut kit: Kit, music: Res<MusicOn>, loudness: Res<Loudness>, lock: Res<Sh
                     Transform::from_xyz(0.0, 360.0, 1.0),
                 ));
             }
-            root.spawn((
-                art.text(
+            for (text, size, y) in [
+                (
                     "Grown-ups: in a game, hold ESC for 5 seconds to come back here",
                     32.0,
-                    Color::srgba(1.0, 1.0, 1.0, 0.8),
+                    -478.0,
                 ),
-                Transform::from_xyz(0.0, -500.0, 1.0),
-            ));
+                ("Fireworks has bright, flashing lights", 25.0, -516.0),
+            ] {
+                root.spawn((
+                    art.text(text, size, Color::srgba(1.0, 1.0, 1.0, 0.8)),
+                    Transform::from_xyz(0.0, y, 1.0),
+                ));
+            }
         });
 }
 

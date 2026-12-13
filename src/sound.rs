@@ -92,7 +92,18 @@ pub fn plugin(app: &mut App) {
         .insert_resource(MusicOn(true))
         .insert_resource(Loudness::Normal)
         .add_systems(Startup, load)
-        .add_systems(PostUpdate, (set_loudness, play, play_tune).chain());
+        // Bevy starts queued sounds in PostUpdate. Stopping one at that same
+        // moment would crash the game, so all of this waits until afterwards.
+        .add_systems(
+            Last,
+            (
+                // The self test stays silent, whatever is clicked.
+                set_loudness.run_if(not(resource_exists::<crate::selftest::FakeMouse>)),
+                play,
+                play_tune,
+            )
+                .chain(),
+        );
 }
 
 /// The frequency of a step on the pentatonic scale, starting at C4.
@@ -232,8 +243,9 @@ fn set_loudness(
     mut global: ResMut<GlobalVolume>,
     playing: Query<Entity, With<AudioPlayer>>,
 ) {
-    // Sounds keep the volume they started with, so start over.
-    if loudness.is_changed() && !loudness.is_added() {
+    // Sounds keep the volume they started with, so start over. At launch this
+    // also applies the remembered level.
+    if loudness.is_changed() {
         global.volume = loudness.volume();
         for entity in &playing {
             commands.entity(entity).try_despawn();
@@ -419,6 +431,22 @@ fn wav(seconds: f32, mut f: impl FnMut(f32) -> f32) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_remembered_level_is_heard_at_launch() {
+        for level in [Loudness::Off, Loudness::Quiet, Loudness::Normal] {
+            let mut app = App::new();
+            app.init_resource::<GlobalVolume>()
+                .insert_resource(Loudness::Normal)
+                .add_systems(PreStartup, move |mut l: ResMut<Loudness>| *l = level)
+                .add_systems(PostUpdate, set_loudness);
+            app.update();
+            assert_eq!(
+                app.world().resource::<GlobalVolume>().volume,
+                level.volume()
+            );
+        }
+    }
 
     #[test]
     fn wav_header_matches_the_data() {

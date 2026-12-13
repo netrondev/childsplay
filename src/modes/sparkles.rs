@@ -155,7 +155,7 @@ fn fly(mut kit: Kit, mut rockets: Query<(Entity, &Rocket, &mut Transform)>) {
         let spark = kit
             .art
             .shape(&kit.art.dot, rnd(14.0, 34.0), glow(40.0, 1.5));
-        kit.particle(
+        kit.trail(
             pos,
             29.0,
             spark,
@@ -174,6 +174,8 @@ fn explode(kit: &mut Kit, pos: Vec2, hue: f32) {
     if rnd(0.0, 1.0) < 0.3 {
         kit.play(Play::Chime);
     }
+    // Seen even if the sky is completely full.
+    kit.ripple(pos, rainbow(hue));
     let shape = pick(&[
         Shape::Ball,
         Shape::Ball,
@@ -218,7 +220,7 @@ fn trails(mut kit: Kit, show: Res<Show>, pointers: Query<&Pointer>) {
             let hue = show.hue * 3.0 + p.who.index() as f32 * 90.0 + rnd(-25.0, 25.0);
             let sprite = kit.art.shape(&kit.art.dot, rnd(24.0, 70.0), glow(hue, 1.5));
             let drift = Vec2::new(rnd(-50.0, 50.0), rnd(-60.0, 30.0));
-            kit.particle(at, 28.0, sprite, drift, rnd(0.7, 1.5));
+            kit.trail(at, 28.0, sprite, drift, rnd(0.7, 1.5));
         }
     }
 }

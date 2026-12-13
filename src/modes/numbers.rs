@@ -97,7 +97,8 @@ fn turn_to(kit: &mut Kit, count: &mut Count, number: usize) {
         wanted: None,
     };
     let size = (kit.view.half.x * 0.55).min(520.0);
-    let card = Vec2::new(kit.view.half.x * 0.62, 760.0);
+    let width = kit.view.half.x * 0.62;
+    let card = Vec2::new(width, (width * 1.55).min(760.0));
     let at = Vec3::new(numeral_x(kit), 40.0, 5.0);
     kit.commands.spawn((
         Page,

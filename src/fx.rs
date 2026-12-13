@@ -10,7 +10,9 @@ use bevy::{ecs::system::SystemParam, prelude::*};
 use std::f32::consts::TAU;
 
 /// Enough for a riot of colour without ever slowing down.
-const MAX_PARTICLES: usize = 1400;
+const MAX_PARTICLES: usize = 2200;
+/// Trails stop here, so that there is always room for what a press sets off.
+const MAX_TRAILS: usize = 800;
 
 #[derive(Component)]
 pub struct Particle {
@@ -150,8 +152,11 @@ impl Kit<'_, '_> {
         self.particles.iter().count() + n <= MAX_PARTICLES
     }
 
-    pub fn particle(&mut self, pos: Vec2, z: f32, sprite: Sprite, vel: Vec2, life: f32) {
-        self.particle_with(pos, z, sprite, Particle::new(vel, life));
+    /// One dot of a trail: pretty, but the first to go when it gets busy.
+    pub fn trail(&mut self, pos: Vec2, z: f32, sprite: Sprite, vel: Vec2, life: f32) {
+        if self.particles.iter().count() < MAX_TRAILS {
+            self.particle_with(pos, z, sprite, Particle::new(vel, life));
+        }
     }
 
     pub fn particle_with(&mut self, pos: Vec2, z: f32, sprite: Sprite, particle: Particle) {

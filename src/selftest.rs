@@ -137,7 +137,7 @@ fn count_reactions(
     let smashed = smashes.read().count() > 0;
     let sounded = sounds.read().count() > 0;
     // A pointer visibly moved by a controller is an answer too.
-    let walking = matches!(scene.get(), Scene::Frog | Scene::Jump);
+    let walking = scene.walking();
     let moved = pointers
         .iter()
         .any(|p| !walking && matches!(p.who, Who::Pad(_)) && p.delta.length() > 1.0);

@@ -306,13 +306,18 @@ mod wayland {
         scene: Res<State<Scene>>,
         window: Query<&RawHandleWrapper, With<PrimaryWindow>>,
         mut close: MessageReader<WindowCloseRequested>,
+        mut exit: MessageWriter<AppExit>,
         mut report: ResMut<ShortcutLock>,
         (mut playing, mut active): (Local<f32>, Local<bool>),
         time: Res<Time<Real>>,
     ) {
         let mut events = Events::default();
         if close.read().count() > 0 {
-            info!("ignored a request to close the window; quit from the menu");
+            if scene.in_game() {
+                info!("ignored a request to close the window; quit from the menu");
+            } else {
+                exit.write(AppExit::Success);
+            }
         }
         let Ok(handle) = window.single() else {
             *state = Status::Untried;

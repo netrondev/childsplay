@@ -23,7 +23,7 @@ const LAYERS: u32 = 40_000;
 const STAMP_LAYERS: u32 = 10_000;
 const STAMPS_Z: f32 = 45.0;
 const LAYER: f32 = 0.001;
-const STAMPS: [Emoji; 8] = [
+const STAMPS: [Emoji; 7] = [
     emoji::FLOWER,
     emoji::STAR,
     emoji::HEART,
@@ -31,7 +31,6 @@ const STAMPS: [Emoji; 8] = [
     emoji::SUNFLOWER,
     emoji::LADYBUG,
     emoji::BALLOON,
-    emoji::RAINBOW,
 ];
 
 #[derive(Resource, Default)]
@@ -150,10 +149,16 @@ fn stamp(mut kit: Kit, mut canvas: ResMut<Canvas>, mut smashes: MessageReader<Sm
             // The pointer is already painting.
             Kind::Stick if smash.held => {}
             Kind::Key { .. } => {
+                let size = rnd(130.0, 200.0);
                 let picture = match rnd(0.0, 3.0) as u32 {
                     0 => pick(&ANIMALS).0,
                     1 => pick(&TREATS),
                     _ => pick(&STAMPS),
+                };
+                let sprite = if rnd(0.0, 1.0) < 0.06 {
+                    kit.art.shape(&kit.art.rainbow, size * 1.6, Color::WHITE)
+                } else {
+                    kit.art.emoji(picture, size)
                 };
                 canvas.stamp_layer += 1;
                 let z = STAMPS_Z + canvas.stamp_layer as f32 * LAYER;
@@ -164,7 +169,7 @@ fn stamp(mut kit: Kit, mut canvas: ResMut<Canvas>, mut smashes: MessageReader<Sm
                         DespawnOnExit(Scene::Paint),
                         PopIn::default(),
                         Jelly::default(),
-                        kit.art.emoji(picture, rnd(130.0, 200.0)),
+                        sprite,
                         Transform::from_translation(at.extend(z)).with_scale(flat(0.0)),
                     ))
                     .id();

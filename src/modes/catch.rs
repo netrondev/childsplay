@@ -7,7 +7,7 @@ use crate::{
     art::{PALETTE, block, ease, flat, pick, rnd},
     emoji::{self, Emoji},
     fx::{Jelly, Kit, PopIn},
-    input::{Pointer, Smash},
+    input::{Kind, Pointer, Smash},
     sound::Play,
 };
 use bevy::prelude::*;
@@ -24,6 +24,8 @@ struct Runner {
     part: usize,
     /// Can't be caught until it has fully appeared.
     age: f32,
+    /// Seconds left of running to somebody who called.
+    called: f32,
 }
 
 #[derive(Component)]
@@ -77,8 +79,11 @@ fn open(mut kit: Kit) {
     for i in 0..FRIENDS {
         kit.commands.spawn((
             scene(),
-            kit.art
-                .shape(&kit.art.disc, 120.0, Color::srgba(0.0, 0.0, 0.0, 0.13)),
+            kit.art.shape(
+                &kit.art.disc,
+                (seat_gap(&kit) * 0.92).min(120.0),
+                Color::srgba(0.0, 0.0, 0.0, 0.13),
+            ),
             Transform::from_translation(seat(&kit, i).extend(-55.0)),
         ));
     }
@@ -96,11 +101,14 @@ fn runner_size(view: &View) -> f32 {
     (view.half.x * 0.4).min(230.0)
 }
 
+fn seat_gap(kit: &Kit) -> f32 {
+    (kit.view.half.x * 2.0 / (FRIENDS as f32 + 0.5)).min(190.0)
+}
+
 /// Where the n-th caught friend sits.
 fn seat(kit: &Kit, place: usize) -> Vec2 {
-    let gap = (kit.view.half.x * 2.0 / (FRIENDS as f32 + 1.0)).min(190.0);
     Vec2::new(
-        (place as f32 - (FRIENDS as f32 - 1.0) / 2.0) * gap,
+        (place as f32 - (FRIENDS as f32 - 1.0) / 2.0) * seat_gap(kit),
         -kit.view.half.y + 90.0,
     )
 }
@@ -135,6 +143,7 @@ fn refill(mut kit: Kit, runners: Query<&Runner>, friends: Query<&Friend>) {
             goal: meadow(&kit, part),
             part,
             age: 0.0,
+            called: 0.0,
         },
         PopIn::default(),
         Jelly::default(),
@@ -161,7 +170,9 @@ fn wander(
         if pos.distance(r.goal) < 20.0 {
             r.goal = meadow(&kit, r.part);
         }
-        let pos = pos.move_towards(r.goal, 70.0 * dt);
+        r.called = (r.called - dt).max(0.0);
+        let speed = if r.called > 0.0 { 420.0 } else { 70.0 };
+        let pos = pos.move_towards(r.goal, speed * dt);
         at.translation.x = pos.x;
         at.translation.y = pos.y;
         at.rotation = Quat::from_rotation_z((now * 4.0 + r.goal.x).sin() * 0.08);
@@ -179,12 +190,36 @@ fn catch(
     friends: Query<&Friend>,
 ) {
     let mut places = friends.iter().count();
+    // A key calls the nearest animal to its place on the keyboard, and catches
+    // one that is already there. So keys alone can fill the row as well.
+    let smashes: Vec<Smash> = smashes.read().copied().collect();
+    let mut keys = Vec::new();
+    for smash in smashes
+        .iter()
+        .filter(|s| matches!(s.kind, Kind::Key { .. }))
+    {
+        keys.push(smash.pos);
+        let nearest = runners.iter_mut().min_by(|a, b| {
+            let far = |at: &Transform| at.translation.truncate().distance(smash.pos);
+            far(a.3).total_cmp(&far(b.3))
+        });
+        if let Some((_, mut runner, _, _)) = nearest {
+            let half = kit.view.half;
+            runner.goal = Vec2::new(
+                smash.pos.x,
+                smash.pos.y.clamp(-half.y + 360.0, half.y - 170.0),
+            );
+            runner.called = 1.2;
+        }
+    }
     for (entity, runner, _, at) in &runners {
         let pos = at.translation.truncate();
         // Generous reach: small hands, big targets.
         let hit = pointers
             .iter()
             .any(|p| p.is_active() && p.pos.distance(pos) < runner_size(&kit.view) * 0.55);
+        let reach = runner_size(&kit.view) * 0.75;
+        let hit = hit || (runner.age > 2.5 && keys.iter().any(|k| k.distance(pos) < reach));
         if !hit || runner.age < 0.5 || places >= FRIENDS {
             continue;
         }
@@ -208,7 +243,7 @@ fn catch(
         kit.play(Play::Say(runner.kind.1));
     }
     // Buttons and keys make the animals jump for joy, as a hint where to go.
-    for smash in smashes.read().filter(|s| !s.is_stick()) {
+    for smash in smashes.iter().filter(|s| !s.is_stick()) {
         kit.ripple(smash.pos, smash.who.color());
         kit.play(Play::Boing);
         for (_, _, mut jelly, _) in &mut runners {
@@ -225,6 +260,7 @@ fn gather(
 ) {
     let mut seated = 0;
     let now = kit.time.elapsed_secs();
+    let small = (seat_gap(&kit) * 0.98).min(133.0) / runner_size(&kit.view);
     for (_, mut f, mut at) in &mut friends {
         f.t = (f.t + kit.dt() * 1.4).min(1.0);
         let k = ease(5.0, f.t) / ease(5.0, 1.0);
@@ -235,7 +271,7 @@ fn gather(
             0.0
         };
         at.translation = (pos + Vec2::Y * hop).extend(20.0 + f.place as f32 * 0.1);
-        at.scale = flat(1.0 + (0.58 - 1.0) * k);
+        at.scale = flat(1.0 + (small - 1.0) * k);
         seated += (f.t >= 1.0) as usize;
     }
     if seated < FRIENDS {

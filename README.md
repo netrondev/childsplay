@@ -1,5 +1,7 @@
 # Childsplay
 
+![The menu and all ten games being played](docs/childsplay.gif)
+
 A fullscreen game for toddlers who want to smash the keyboard, wave the mouse
 and mash controllers. Every key, click and button does something nice, nothing
 can be lost, and they can't get out by accident.
@@ -26,11 +28,11 @@ your child may be sensitive to light, watch it yourself first.
 | Fireworks | Every key launches a rocket, and the mouse paints glowing trails. |
 | Painting | Moving the mouse paints, no button needed. Clicks splat, keys stamp pictures, the wheel changes the brush. |
 | Froggy Hop | Any key hops forward; arrows and W/A/S/D steer. Cars honk and bounce you back a step; nobody gets hurt. |
-| Rabbit Run | The world rolls by. Any key jumps, up to three times in the air. Collect treats, bounce on mushrooms. |
-| Catch Me | Pointing practice: reach an animal and it says hello. Eight friends make a party. |
+| Rabbit Run | The world rolls by. Any key jumps, and jumps again in mid-air, up to three jumps in a row. Collect treats, bounce on mushrooms. |
+| Catch Me | Pointing practice: reach an animal and it says hello. Keys call the nearest animal over. Eight friends make a party. |
 | Animals | Fifteen animals with real recordings. Each key belongs to the animal at its place on the keyboard. |
 | Letters | Press a letter to see it, hear it and meet something that starts with it. |
-| Counting | Press a number and that many animals arrive, counted out loud. |
+| Counting | Press a number and that many animals or treats arrive, counted out loud. |
 | Music | A rainbow xylophone. All the notes fit together, whatever gets mashed. |
 
 The keyboard, the mouse and each controller are separate players, so two
@@ -41,8 +43,9 @@ when a button is pressed or a stick is pushed.
 Touchscreens work too: a finger is the same player as the mouse.
 
 The menu has a sound level (normal, quiet or off) and a switch for the
-background tune. Both are remembered, in `~/.config/childsplay/settings`. Volume keys don't work during a game, because they belong to
-the desktop shortcuts that are blocked.
+background tune. Both are remembered, in `~/.config/childsplay/settings`. Volume
+keys don't work during a game, because they belong to the desktop shortcuts that
+are blocked.
 
 ## What is blocked, and what can't be
 
@@ -92,3 +95,9 @@ Open Font License 1.1 (`assets/LICENSE-noto-emoji.txt`). Font: Lato by Łukasz
 Dziedzic, SIL Open Font License 1.1 (`assets/LICENSE-lato.txt`). Voice: made with Piper, using a model
 trained on the public-domain LJ Speech recordings. Animal recordings: see
 `assets/animals/CREDITS.md`. Made with Bevy.
+
+## Licence
+
+The code is licensed under either the [MIT licence](LICENSE-MIT) or the
+[Apache License 2.0](LICENSE-APACHE), whichever you prefer. The pictures, the font
+and the animal recordings in `assets/` keep their own licences, listed under Credits.

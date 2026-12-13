@@ -268,7 +268,7 @@ fn steer(
             kit.play(Play::Drum(2));
             continue;
         }
-        let edge = kit.view.half.x - 70.0;
+        let edge = (kit.view.half.x - 70.0).max(0.0);
         let from = at.translation.truncate();
         // Clicks hop towards the pointer; any other button hops forward.
         let dir = smash
@@ -293,7 +293,7 @@ fn steer(
 
 fn hop(mut kit: Kit, mut score: ResMut<Score>, mut hoppers: Query<(&mut Hopper, &mut Transform)>) {
     let dt = kit.dt();
-    let edge = kit.view.half.x - 70.0;
+    let edge = (kit.view.half.x - 70.0).max(0.0);
     for (mut h, mut at) in &mut hoppers {
         h.safe -= dt;
         if h.t >= 1.0 {
@@ -356,7 +356,7 @@ fn meet(
     mut traffic: Query<(&mut Traffic, &Transform), Without<Hopper>>,
 ) {
     let dt = kit.dt();
-    let edge = kit.view.half.x - 70.0;
+    let edge = (kit.view.half.x - 70.0).max(0.0);
     for (mut h, mut at) in &mut hoppers {
         if h.tumbling {
             continue;

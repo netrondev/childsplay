@@ -45,6 +45,11 @@ impl Scene {
     pub fn in_game(self) -> bool {
         !matches!(self, Scene::Loading | Scene::Menu)
     }
+
+    /// In these games a controller moves its own animal instead of a pointer.
+    pub fn walking(self) -> bool {
+        matches!(self, Scene::Frog | Scene::Jump)
+    }
 }
 
 /// Half the size of the visible world. Height is always 1080 units; width

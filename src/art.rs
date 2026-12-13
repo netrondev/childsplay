@@ -83,6 +83,8 @@ pub struct Art {
     pub ring: Handle<Image>,
     pub bubble: Handle<Image>,
     pub disc: Handle<Image>,
+    /// A rainbow standing on the bottom edge, filling the lower half.
+    pub rainbow: Handle<Image>,
     card: Handle<Image>,
     sky: Handle<Image>,
 }
@@ -218,6 +220,7 @@ fn load(
         disc: images.add(paint(256, |p| {
             [1.0, 1.0, 1.0, smooth(0.99, 0.96, p.length())]
         })),
+        rainbow: images.add(paint(1024, rainbow_pixel)),
         bubble: images.add(paint(512, bubble_pixel)),
         card: images.add(paint(256, |p| {
             let q = (p.abs() - Vec2::splat(0.54)).max(Vec2::ZERO).length() - 0.44;
@@ -233,6 +236,25 @@ fn load(
 fn smooth(edge0: f32, edge1: f32, x: f32) -> f32 {
     let t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
+}
+
+fn rainbow_pixel(p: Vec2) -> [f32; 4] {
+    const BANDS: [Color; 6] = [
+        Color::srgb(0.96, 0.26, 0.29),
+        Color::srgb(1.0, 0.58, 0.18),
+        Color::srgb(1.0, 0.85, 0.25),
+        Color::srgb(0.40, 0.82, 0.36),
+        Color::srgb(0.27, 0.62, 0.98),
+        Color::srgb(0.60, 0.40, 0.92),
+    ];
+    let r = (p + Vec2::Y).length();
+    let across = (0.985 - r) / 0.075;
+    let i = (across.max(0.0) as usize).min(BANDS.len() - 1);
+    // Each band is a little rounded, like the other pictures.
+    let round = 1.0 - 0.10 * (2.0 * (across - i as f32) - 1.0).powi(4);
+    let c = BANDS[i].to_srgba();
+    let alpha = smooth(0.985, 0.978, r) * smooth(0.528, 0.535, r);
+    [c.red * round, c.green * round, c.blue * round, alpha]
 }
 
 fn bubble_pixel(p: Vec2) -> [f32; 4] {

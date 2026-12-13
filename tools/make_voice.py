@@ -22,12 +22,12 @@ say["X"] = "X is in box."
 say["A"] = "[[ˈeɪ]] is for apple."
 say |= {str(i): w + "!" for i, w in enumerate(
     "Zero One Two Three Four Five Six Seven Eight Nine Ten".split())}
-for w in ("Cat Dog Elephant Giraffe Horse Kangaroo Lion Monkey Octopus Pig Rabbit Tiger Whale Zebra Frog Panda Bear "
-          "Unicorn Penguin Koala Duck Turtle Snail Butterfly Fox Owl Dinosaur Hedgehog Crocodile Bee Ladybug").split():
+for w in ("Cat Dog Elephant Giraffe Horse Kangaroo Lion Monkey Octopus Pig Rabbit Tiger Zebra Frog Panda Bear "
+          "Unicorn Penguin Koala Butterfly Fox Owl Dinosaur Hedgehog Crocodile Bee Ladybug").split():
     say[w.lower()] = f"Hello, {w.lower()}!"
-for w in "cow sheep dog cat horse donkey pig duck frog rooster lion elephant owl monkey bee goat wolf hen".split():
+for w in "cow sheep dog cat horse donkey pig frog rooster lion elephant owl monkey bee hen".split():
     say[f"is_{w}"] = f"That was {'an' if w[0] in 'aeiou' else 'a'} {w}!"
-say |= {"chick": "Hello, little chick!", "hooray": "Hip hip, hooray!", "well_done": "Well done!", "wow": "Oh wow, look at that!",
+say |= {"chick": "Hello, little chick!", "hooray": "Hip hip, hooray!", "well_done": "Well done!",
         "bubbles": "Bubbles!", "sparkles": "Fireworks!", "hop": "Hop, hop, hop!", "jump": "Let's jump!",
         "catch": "Catch the animals!", "letters": "Letters!", "numbers": "Let's count!", "music": "Let's play music!", "paint": "Let's paint!", "animals": "Animal sounds!"}
 

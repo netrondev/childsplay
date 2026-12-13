@@ -85,17 +85,11 @@ fn open(mut kit: Kit, mut course: ResMut<Course>) {
         kit.art
             .backdrop(Color::srgb(0.36, 0.72, 0.98), Color::srgb(0.88, 0.96, 1.0)),
     ));
-    // The picture is one half of a rainbow; mirror it for the other.
-    for right in [false, true] {
-        let mut arc = kit.art.emoji(emoji::RAINBOW, 560.0);
-        arc.flip_x = right;
-        let side = if right { 1.0 } else { -1.0 };
-        kit.commands.spawn((
-            scene(),
-            arc,
-            Transform::from_xyz(half.x * 0.22 + side * 242.0, -20.0, -95.0),
-        ));
-    }
+    kit.commands.spawn((
+        scene(),
+        kit.art.shape(&kit.art.rainbow, 1040.0, Color::WHITE),
+        Transform::from_xyz(half.x * 0.22, 240.0, -95.0),
+    ));
     kit.commands.spawn((
         scene(),
         kit.art.emoji(emoji::SUN, 210.0),
@@ -385,7 +379,7 @@ fn run(
                 }),
             who => lean.of(who),
         };
-        let edge = kit.view.half.x - 90.0;
+        let edge = (kit.view.half.x - 90.0).max(0.0);
         let x = at.translation.x + push * 620.0 * dt;
         // Left alone, everyone drifts back to their place.
         let drift = if push == 0.0 {

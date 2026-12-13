@@ -254,7 +254,7 @@ fn move_pads(
         lean.0.push((who, push.x));
 
         if let Some(mut p) = pointers.iter_mut().find(|p| p.who == who) {
-            let edge = view.half - Vec2::splat(30.0);
+            let edge = (view.half - Vec2::splat(30.0)).max(Vec2::ZERO);
             let new = (p.pos + push * 1100.0 * time.delta_secs()).clamp(-edge, edge);
             p.delta = new - p.pos;
             p.pos = new;
@@ -479,7 +479,7 @@ fn draw_pointers(
         .collect();
     let dt = time.delta_secs();
     // In the walking games a controller moves its animal, not a pointer.
-    let walking = matches!(scene.get(), Scene::Frog | Scene::Jump);
+    let walking = scene.walking();
     for (mut p, mut at, mut visible) in &mut pointers {
         let click = clicked.contains(&p.who);
         p.idle = if click || p.delta.length() > 0.5 {
@@ -504,7 +504,17 @@ fn draw_pointers(
 }
 
 /// A pointer pushed against the edge of the screen can't move, so it bumps.
-fn bump(mut kit: Kit, mut smashes: MessageReader<Smash>, pointers: Query<&Pointer>) {
+fn bump(
+    mut kit: Kit,
+    scene: Res<State<Scene>>,
+    mut smashes: MessageReader<Smash>,
+    pointers: Query<&Pointer>,
+) {
+    if scene.walking() {
+        // Controllers move an animal there, and their pointers are hidden.
+        smashes.clear();
+        return;
+    }
     let edge = kit.view.half - Vec2::splat(32.0);
     for smash in smashes.read().filter(|s| s.is_stick()) {
         let stuck = pointers

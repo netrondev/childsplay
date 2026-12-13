@@ -45,7 +45,8 @@ const FARM: [Animal; COLUMNS * ROWS] = [
 /// An animal gets to finish its first second before another one interrupts.
 const MIN_CALL: f32 = 0.9;
 /// Quiet time before the voice explains who that was.
-const EXPLAIN_AFTER: f32 = 2.6;
+/// The longest recording takes 2.8 seconds.
+const EXPLAIN_AFTER: f32 = 3.0;
 
 #[derive(Component)]
 struct Resident {
@@ -217,7 +218,7 @@ fn call(
         kit.commands.entity(tag).try_despawn();
     }
     let tag = Vec2::new(60.0 + animal.name.len() as f32 * 32.0, 78.0);
-    let edge = kit.view.half.x - tag.x / 2.0 - 10.0;
+    let edge = (kit.view.half.x - tag.x / 2.0 - 10.0).max(0.0);
     let at = Vec2::new(at.x.clamp(-edge, edge), at.y - size(&kit) * 0.52);
     kit.commands.spawn((
         DespawnOnExit(Scene::Animals),
