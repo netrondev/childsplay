@@ -28,24 +28,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - system: linux
-            image: ubuntu:22.04
-          - system: windows
-            image: ubuntu:26.04
-    # The build brings its own tools, so it needs nothing from the runner but Docker.
-    container: ${{ matrix.image }}
+        system: [linux, windows]
     env:
       CARGO_TERM_COLOR: always
       # Leaves room for the other jobs on these machines.
       CARGO_BUILD_JOBS: 12
     steps:
-      - name: Git
-        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates > /dev/null
-
       - uses: actions/checkout@v7
         with:
-          # Keeps target/, so the next build is quicker.
+          # Keeps target/, so the next build is quicker. The build script puts
+          # everything it needs there too, and installs nothing on the runner.
           clean: false
           persist-credentials: false
 
