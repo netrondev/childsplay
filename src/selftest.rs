@@ -59,6 +59,10 @@ struct Script {
     shots: u32,
     next_key: f32,
     keys: usize,
+    /// Only play this long, without the checks afterwards.
+    seconds: Option<f32>,
+    /// Who plays: "keys", "mouse" or "pads". Everybody by default.
+    player: Option<String>,
     /// Reactions counted when the current probe was sent.
     seen: Reactions,
 }
@@ -156,6 +160,12 @@ fn one_animal_each(avatars: Query<&Avatar>) {
     }
 }
 
+impl Script {
+    fn plays(&self, who: &str) -> bool {
+        self.player.as_deref().is_none_or(|p| p == who)
+    }
+}
+
 const PLAY_SECONDS: f32 = 7.0;
 const MASH: [KeyCode; 14] = [
     KeyCode::KeyG,
@@ -174,7 +184,47 @@ const MASH: [KeyCode; 14] = [
     KeyCode::Escape,
 ];
 
-pub fn build(app: &mut App, dir: PathBuf, size: UVec2, only: Option<usize>) {
+const LONG_MASH: [KeyCode; 20] = [
+    KeyCode::KeyG,
+    KeyCode::KeyM,
+    KeyCode::Space,
+    KeyCode::KeyK,
+    KeyCode::Digit4,
+    KeyCode::KeyB,
+    KeyCode::KeyA,
+    KeyCode::KeyT,
+    KeyCode::KeyH,
+    KeyCode::KeyE,
+    KeyCode::KeyP,
+    KeyCode::Digit7,
+    KeyCode::KeyL,
+    KeyCode::KeyZ,
+    KeyCode::KeyC,
+    KeyCode::KeyN,
+    KeyCode::Enter,
+    KeyCode::KeyF,
+    KeyCode::KeyO,
+    KeyCode::KeyY,
+];
+
+/// What the self test can be asked to do.
+pub struct Options {
+    pub dir: PathBuf,
+    pub size: UVec2,
+    /// Just this game.
+    pub only: Option<usize>,
+    pub seconds: Option<f32>,
+    pub player: Option<String>,
+}
+
+pub fn build(app: &mut App, options: Options) {
+    let Options {
+        dir,
+        size,
+        only,
+        seconds,
+        player,
+    } = options;
     std::fs::create_dir_all(&dir).expect("can create the screenshot folder");
     app.add_plugins(
         DefaultPlugins
@@ -199,6 +249,8 @@ pub fn build(app: &mut App, dir: PathBuf, size: UVec2, only: Option<usize>) {
         shots: 0,
         next_key: 0.0,
         keys: 0,
+        seconds,
+        player,
         seen: Reactions::default(),
     })
     .add_systems(
@@ -247,7 +299,7 @@ fn play_pads(
     mut out: MessageWriter<RawGamepadEvent>,
 ) {
     let now = time.elapsed_secs();
-    if script.step != Step::Play {
+    if script.step != Step::Play || !script.plays("pads") {
         if *waving {
             *waving = false;
             for pad in pads.0 {
@@ -342,14 +394,37 @@ fn act(
         }
         Step::Play => {
             // Sweep the mouse around and mash the keyboard.
-            mouse.0 = Vec2::new((now * 0.9).sin() * 800.0, (now * 1.7).cos() * 380.0);
+            if script.plays("mouse") {
+                mouse.0 = Vec2::new((now * 0.9).sin() * 800.0, (now * 1.7).cos() * 380.0);
+            }
             if now > script.next_key {
                 script.next_key += 0.23;
-                let code = MASH[script.keys % MASH.len()];
+                let code = if script.seconds.is_some() {
+                    // Mostly letters, like a child who is left alone.
+                    LONG_MASH[script.keys * 7 % LONG_MASH.len()]
+                } else {
+                    MASH[script.keys % MASH.len()]
+                };
                 script.keys += 1;
-                key(code, ButtonState::Pressed);
-                key(code, ButtonState::Released);
-                if script.keys.is_multiple_of(5) {
+                if script.plays("keys") {
+                    key(code, ButtonState::Pressed);
+                    key(code, ButtonState::Released);
+                }
+                // A child alone with the mouse also holds the button and drags.
+                if script.plays("mouse") && script.seconds.is_some() {
+                    let state = match script.keys % 5 {
+                        0 => Some(ButtonState::Pressed),
+                        3 => Some(ButtonState::Released),
+                        _ => None,
+                    };
+                    if let Some(state) = state {
+                        clicks.write(MouseButtonInput {
+                            button: MouseButton::Left,
+                            state,
+                            window: Entity::PLACEHOLDER,
+                        });
+                    }
+                } else if script.plays("mouse") && script.keys.is_multiple_of(5) {
                     for state in [ButtonState::Pressed, ButtonState::Released] {
                         clicks.write(MouseButtonInput {
                             button: MouseButton::Left,
@@ -359,13 +434,19 @@ fn act(
                     }
                 }
             }
-            for t in [1.0, 3.5, 6.5] {
-                if passed(t) {
+            let length = script.seconds.unwrap_or(PLAY_SECONDS);
+            let shots = if script.seconds.is_some() { 12 } else { 3 };
+            for i in 1..=shots {
+                if passed(length * i as f32 / shots as f32 - 0.5) {
                     assert_eq!(*scene.get(), game.scene, "mashing must not leave the game");
                     shoot(&mut script, game.name);
                 }
             }
-            if now > PLAY_SECONDS {
+            if now > length && script.seconds.is_some() {
+                script.game += 1;
+                let more = script.game <= script.last;
+                go(&mut script, if more { Step::Menu } else { Step::Done });
+            } else if now > length {
                 go(&mut script, Step::Probe);
             }
         }

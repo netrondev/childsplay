@@ -6,6 +6,7 @@ license = "MIT OR Apache-2.0"
 
 [dependencies]
 bevy = { version = "0.20.1", features = ["wav"] }
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 rand = "0.9"
 
 # Fast iteration: light optimisation for our code, full for dependencies.

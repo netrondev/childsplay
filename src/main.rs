@@ -42,6 +42,11 @@ pub enum Scene {
     Music,
     Paint,
     Animals,
+    Computer,
+    Coding,
+    Call,
+    Messages,
+    Build,
 }
 
 impl Scene {
@@ -52,6 +57,14 @@ impl Scene {
     /// In these games a controller moves its own animal instead of a pointer.
     pub fn walking(self) -> bool {
         matches!(self, Scene::Frog | Scene::Jump)
+    }
+
+    /// These look like grown-ups' programs, with an ordinary arrow pointer.
+    pub fn working(self) -> bool {
+        matches!(
+            self,
+            Scene::Computer | Scene::Coding | Scene::Call | Scene::Messages | Scene::Build
+        )
     }
 }
 
@@ -107,9 +120,13 @@ fn main() {
         });
         selftest::build(
             &mut app,
-            dir.into(),
-            size.unwrap_or(UVec2::new(1920, 1080)),
-            only,
+            selftest::Options {
+                dir: dir.into(),
+                size: size.unwrap_or(UVec2::new(1920, 1080)),
+                only,
+                seconds: value("--seconds").and_then(|s| s.parse().ok()),
+                player: value("--player").map(String::from),
+            },
         );
     } else {
         let windowed = args.iter().any(|a| a == "--windowed");
@@ -181,6 +198,10 @@ fn measure_view(
         .map(|t| t.size.as_vec2())
         .or_else(|| window.single().ok().map(Window::size));
     if let Some(size) = size.filter(|s| s.y > 0.0) {
-        view.half = Vec2::new(540.0 * size.x / size.y, 540.0);
+        let half = Vec2::new(540.0 * size.x / size.y, 540.0);
+        // Programs are painted again whenever this changes.
+        if view.half != half {
+            view.half = half;
+        }
     }
 }

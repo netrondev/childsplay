@@ -35,6 +35,9 @@ pub const INK: [Color; 8] = [
     Color::srgb(0.84, 0.16, 0.54),
 ];
 
+/// Where the tip of the arrow pointer is, with the picture from -1 to 1.
+pub const ARROW_TIP: Vec2 = Vec2::new(-0.62, 0.92);
+
 /// Wider than any screen, so scenery always reaches both edges.
 pub const WIDE: f32 = 6000.0;
 
@@ -79,6 +82,13 @@ pub struct Art {
     atlas: Handle<Image>,
     layout: Handle<TextureAtlasLayout>,
     font: Handle<Font>,
+    /// A lighter font, for things that should look like real programs.
+    plain: Handle<Font>,
+    /// Every character is equally wide, as in a code editor.
+    mono: Handle<Font>,
+    /// A computer's arrow pointer, with its tip at [`ARROW_TIP`].
+    pub arrow: Handle<Image>,
+    shadow: Handle<Image>,
     pub dot: Handle<Image>,
     pub ring: Handle<Image>,
     pub bubble: Handle<Image>,
@@ -127,6 +137,42 @@ impl Art {
         }
     }
 
+    /// A card with corners of exactly this radius.
+    pub fn panel(&self, size: Vec2, radius: f32, color: Color) -> Sprite {
+        if radius <= 0.0 {
+            return Sprite::from_color(color, size);
+        }
+        let mut card = self.card(size, color);
+        if let SpriteImageMode::Sliced(slicer) = &mut card.image_mode {
+            let most = size.min_element() / 120.0;
+            slicer.max_corner_scale = (radius / 56.0).min(most);
+        }
+        card
+    }
+
+    /// A soft shadow to put behind a window of this size.
+    pub fn shadow(&self, size: Vec2) -> Sprite {
+        Sprite {
+            image: self.shadow.clone(),
+            color: Color::srgba(0.0, 0.0, 0.0, 0.55),
+            custom_size: Some(size + Vec2::splat(90.0)),
+            image_mode: SpriteImageMode::Sliced(TextureSlicer {
+                border: BorderRect::all(60.0),
+                max_corner_scale: 1.5,
+                ..default()
+            }),
+            ..default()
+        }
+    }
+
+    pub fn plain_font(&self) -> FontSource {
+        FontSource::Handle(self.plain.clone())
+    }
+
+    pub fn mono_font(&self) -> FontSource {
+        FontSource::Handle(self.mono.clone())
+    }
+
     pub fn text(&self, text: impl Into<String>, size: f32, color: Color) -> impl Bundle {
         (
             Text2d::new(text),
@@ -138,6 +184,16 @@ impl Art {
             TextColor(color),
             TextLayout::justify(Justify::Center),
         )
+    }
+
+    /// A colour that fades away towards the bottom.
+    pub fn fade(&self, size: Vec2, color: Color) -> Sprite {
+        Sprite {
+            image: self.sky.clone(),
+            color,
+            custom_size: Some(size),
+            ..default()
+        }
     }
 
     /// A plain backdrop fading from `top` to `bottom`.
@@ -210,6 +266,17 @@ fn load(
         font: fonts.add(Font::from_bytes(
             include_bytes!("../assets/Lato-Black.ttf").to_vec(),
         )),
+        plain: fonts.add(Font::from_bytes(
+            include_bytes!("../assets/Lato-Bold.ttf").to_vec(),
+        )),
+        mono: fonts.add(Font::from_bytes(
+            include_bytes!("../assets/JetBrainsMono-SemiBold.ttf").to_vec(),
+        )),
+        arrow: images.add(paint(256, arrow_pixel)),
+        shadow: images.add(paint(128, |p| {
+            let q = (p.abs() - Vec2::splat(0.1)).max(Vec2::ZERO).length();
+            [1.0, 1.0, 1.0, smooth(0.9, 0.1, q).powf(1.5)]
+        })),
         // Soft glow used for particles.
         dot: images.add(paint(128, |p| {
             [1.0, 1.0, 1.0, (1.0 - p.length()).max(0.0).powf(1.6)]
@@ -270,6 +337,33 @@ fn bubble_pixel(p: Vec2) -> [f32; 4] {
     let light = shine.max(glint);
     let c = 0.82 + 0.18 * light;
     [c, c, c, inside * (rim + light).min(1.0)]
+}
+
+/// White inside with a dark edge, so that a tint colours only the inside.
+fn arrow_pixel(p: Vec2) -> [f32; 4] {
+    let corners = [
+        ARROW_TIP,
+        Vec2::new(-0.62, -0.62),
+        Vec2::new(-0.27, -0.31),
+        Vec2::new(-0.03, -0.88),
+        Vec2::new(0.24, -0.77),
+        Vec2::new(0.01, -0.21),
+        Vec2::new(0.48, -0.21),
+    ];
+    let mut away = f32::MAX;
+    let mut inside = false;
+    for (i, a) in corners.iter().enumerate() {
+        let b = corners[(i + 1) % corners.len()];
+        let along = ((p - a).dot(b - a) / (b - a).length_squared()).clamp(0.0, 1.0);
+        away = away.min(p.distance(a + (b - a) * along));
+        if (a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x {
+            inside = !inside;
+        }
+    }
+    let depth = if inside { away } else { -away };
+    let white = smooth(0.0, 0.02, depth);
+    let c = 0.08 + 0.92 * white;
+    [c, c, c, smooth(-0.075, -0.055, depth)]
 }
 
 /// Paints a square texture from a function of position (-1..1, y up).

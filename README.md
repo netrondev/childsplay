@@ -1,6 +1,6 @@
 # Childsplay
 
-[![The menu and all ten games being played](docs/childsplay.gif)](https://youtu.be/vt0j_F0cGHo)
+[![The menu and ten of the games being played](docs/childsplay.gif)](https://youtu.be/vt0j_F0cGHo)
 
 [Watch the video with sound on YouTube](https://youtu.be/vt0j_F0cGHo)
 
@@ -48,6 +48,20 @@ your child may be sensitive to light, watch it yourself first.
 | Counting | Press a number and that many animals or treats arrive, counted out loud. |
 | Music | A rainbow xylophone. All the notes fit together, whatever gets mashed. |
 
+### Just like the grown-ups
+
+For children who would rather have *your* computer. These look and sound like real
+programs, with an arrow pointer and clicking keys, but nothing in them can go wrong
+and nothing in them is real: they don't go online or touch your files.
+
+| Game | What happens |
+| --- | --- |
+| Computer | A desktop. Type any password to log in, then open, drag and close windows: photos, music, notes, a calculator, files, a chart, a terminal and settings. |
+| Coding | A code editor with a terminal. Every key types real-looking code, and each finished line does what it says in the preview. Then the program builds and runs. |
+| Video Call | A meeting with animals. Keys let them talk, and the microphone, camera, hand, reactions, screen sharing and leave buttons all work. |
+| Messages | A chat app. Friends answer with something that starts with the last letter that was typed. |
+| Build 3D | A 3D drawing program. Keys put blocks in place until there is a house, a rocket or one of ten other things. Drag to turn it, pick colours to paint it. |
+
 The keyboard, the mouse and each controller are separate players, so two
 children can share one computer without sharing one frog. The mouse gets its own
 animal in Froggy Hop and Rabbit Run with its first click, and a controller joins
@@ -94,12 +108,16 @@ with the `p` flag (`bindp`) deliberately ignore this lock.
     cargo test                                  # unit tests
     cargo run -- --selftest shots               # plays every game without a window
     cargo run -- --selftest shots --size 1024x768 --game letters
+    cargo run -- --selftest shots --game coding --seconds 60 --player keys
     cargo run -- --windowed
 
 The self test mashes keys, mouse and two pretend controllers, takes screenshots,
 and checks that mashing or a short ESC hold never leaves a game. It also sends
 every kind of input to every game (modifiers, media keys, wheel, touch, triggers,
 things held down) and fails if the game doesn't answer in the same frame.
+
+With `--seconds` it only plays, for that long, and takes twelve screenshots. `--player`
+(`keys`, `mouse` or `pads`) shows what a child with just that one gets to see.
 
 Pushing a tag such as `v0.1.0` builds the Linux and Windows downloads and publishes
 them (`.github/workflows/release.yml`). `tools/release/build.sh linux` (or `windows`)
@@ -116,7 +134,8 @@ session is in [docs/SESSION.md](docs/SESSION.md).
 
 Pictures: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL
 Open Font License 1.1 (`assets/LICENSE-noto-emoji.txt`). Font: Lato by Łukasz
-Dziedzic, SIL Open Font License 1.1 (`assets/LICENSE-lato.txt`). Voice: made with Piper, using a model
+Dziedzic, SIL Open Font License 1.1 (`assets/LICENSE-lato.txt`), and JetBrains Mono, SIL Open Font
+License 1.1 (`assets/LICENSE-jetbrains-mono.txt`). Voice: made with Piper, using a model
 trained on the public-domain LJ Speech recordings. Animal recordings: see
 `assets/animals/CREDITS.md`. Made with Bevy.
 

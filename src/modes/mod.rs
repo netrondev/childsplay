@@ -2,14 +2,20 @@
 
 mod animals;
 mod bubbles;
+mod build;
+mod call;
 mod catch;
+mod coding;
+mod computer;
 mod frog;
 mod jump;
 mod letters;
+mod messages;
 mod music;
 mod numbers;
 mod paint;
 mod sparkles;
+mod work;
 
 use crate::emoji::{self, Emoji};
 use bevy::prelude::*;
@@ -18,15 +24,21 @@ pub fn plugin(app: &mut App) {
     app.add_plugins((
         animals::plugin,
         bubbles::plugin,
+        build::plugin,
+        call::plugin,
         catch::plugin,
+        coding::plugin,
+        computer::plugin,
         frog::plugin,
         jump::plugin,
         letters::plugin,
+        messages::plugin,
         music::plugin,
         numbers::plugin,
         paint::plugin,
         sparkles::plugin,
-    ));
+    ))
+    .add_plugins(work::plugin);
 }
 
 /// Animals that can introduce themselves, with the clip that says hello.

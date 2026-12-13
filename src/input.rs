@@ -5,7 +5,7 @@
 
 use crate::{
     MainCamera, Scene, View,
-    art::{Art, PALETTE, ease, flat, rnd},
+    art::{ARROW_TIP, Art, PALETTE, ease, flat, rnd},
     emoji,
     fx::Kit,
     selftest,
@@ -107,6 +107,10 @@ pub struct Pointer {
     pub pos: Vec2,
     /// Distance moved this frame.
     pub delta: Vec2,
+    /// A button is held down, for dragging.
+    pub down: bool,
+    /// It was last moved by a finger.
+    finger: bool,
     squash: f32,
     /// Seconds since it was last used.
     idle: f32,
@@ -115,6 +119,11 @@ pub struct Pointer {
 impl Pointer {
     pub fn is_active(&self) -> bool {
         self.idle < 4.0
+    }
+
+    /// Whether it points at something. A finger only does while it touches.
+    pub fn is_hovering(&self) -> bool {
+        self.is_active() && (self.down || !self.finger)
     }
 }
 
@@ -148,7 +157,26 @@ pub fn plugin(app: &mut App) {
                 .chain()
                 .after(InputSystems),
         )
-        .add_systems(Update, (draw_pointers, bump).chain());
+        .add_systems(Update, (draw_pointers, dress_pointers, bump).chain());
+}
+
+/// A little bigger than a real one, for little eyes.
+const ARROW: f32 = 92.0;
+
+/// The parts of a pointer: a hand, or an arrow in the grown-ups' programs.
+#[derive(Component)]
+struct Look {
+    working: bool,
+}
+
+fn dress_pointers(scene: Res<State<Scene>>, mut looks: Query<(&Look, &mut Visibility)>) {
+    for (look, mut visible) in &mut looks {
+        visible.set_if_neq(if look.working == scene.working() {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        });
+    }
 }
 
 fn spawn_pointer(commands: &mut Commands, art: &Art, who: Who, pos: Vec2) {
@@ -158,6 +186,8 @@ fn spawn_pointer(commands: &mut Commands, art: &Art, who: Who, pos: Vec2) {
             who,
             pos,
             delta: Vec2::ZERO,
+            down: false,
+            finger: false,
             squash: 0.0,
             idle: if who == Who::Mouse { 99.0 } else { 0.0 },
         },
@@ -165,13 +195,31 @@ fn spawn_pointer(commands: &mut Commands, art: &Art, who: Who, pos: Vec2) {
         Visibility::Inherited,
         children![
             (
+                Look { working: false },
+                Visibility::Inherited,
                 art.shape(&art.dot, 190.0, tint.with_alpha(0.55)),
                 Transform::from_xyz(0.0, 0.0, 0.0)
             ),
             // The fingertip sits on the pointer position.
             (
+                Look { working: false },
+                Visibility::Inherited,
                 art.emoji(emoji::POINTER, 110.0),
                 Transform::from_xyz(12.0, -50.0, 0.1)
+            ),
+            (
+                Look { working: true },
+                Visibility::Hidden,
+                art.shape(
+                    &art.arrow,
+                    ARROW,
+                    if who == Who::Mouse {
+                        Color::WHITE
+                    } else {
+                        tint
+                    }
+                ),
+                Transform::from_translation((-ARROW_TIP * ARROW / 2.0).extend(0.1))
             ),
         ],
     ));
@@ -189,6 +237,7 @@ fn move_mouse(
     window: Query<&Window>,
     camera: Cameras,
     touches: Res<Touches>,
+    buttons: Res<ButtonInput<MouseButton>>,
     fake: Option<Res<selftest::FakeMouse>>,
     mut last: Local<Option<Vec2>>,
     mut finger: Local<Option<u64>>,
@@ -213,6 +262,10 @@ fn move_mouse(
         // A finger landing elsewhere is a jump, not a stroke.
         p.delta = if landed { Vec2::ZERO } else { new - p.pos };
         p.pos = new;
+        if touch.is_some() || moved.is_some() {
+            p.finger = touch.is_some();
+        }
+        p.down = touch.is_some() || buttons.get_pressed().next().is_some();
     }
 }
 
@@ -258,6 +311,12 @@ fn move_pads(
             let new = (p.pos + push * 1100.0 * time.delta_secs()).clamp(-edge, edge);
             p.delta = new - p.pos;
             p.pos = new;
+            p.down = pad.any_pressed([
+                GamepadButton::South,
+                GamepadButton::East,
+                GamepadButton::North,
+                GamepadButton::West,
+            ]);
         } else {
             let pos =
                 Vec2::new(rnd(-400.0, 400.0), rnd(-200.0, 200.0)).clamp(-view.half, view.half);

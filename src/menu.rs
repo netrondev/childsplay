@@ -19,7 +19,7 @@ pub struct Game {
     pub hello: &'static str,
 }
 
-pub const GAMES: [Game; 10] = [
+pub const GAMES: [Game; 15] = [
     Game {
         scene: Scene::Bubbles,
         name: "Bubbles",
@@ -80,10 +80,40 @@ pub const GAMES: [Game; 10] = [
         icon: emoji::PIANO,
         hello: "music",
     },
+    Game {
+        scene: Scene::Computer,
+        name: "Computer",
+        icon: emoji::COMPUTER,
+        hello: "computer",
+    },
+    Game {
+        scene: Scene::Coding,
+        name: "Coding",
+        icon: emoji::LAPTOP,
+        hello: "coding",
+    },
+    Game {
+        scene: Scene::Call,
+        name: "Video Call",
+        icon: emoji::VIDEO,
+        hello: "call",
+    },
+    Game {
+        scene: Scene::Messages,
+        name: "Messages",
+        icon: emoji::CHAT,
+        hello: "messages",
+    },
+    Game {
+        scene: Scene::Build,
+        name: "Build 3D",
+        icon: emoji::CRANE,
+        hello: "build",
+    },
 ];
 
-const TILE: Vec2 = Vec2::new(328.0, 310.0);
-const GAP: f32 = 32.0;
+const TILE: Vec2 = Vec2::new(328.0, 206.0);
+const GAP: f32 = 24.0;
 const COLUMNS: usize = 5;
 /// The small buttons under the games.
 const EXTRAS: [Action; 3] = [Action::Sound, Action::Music, Action::Quit];
@@ -171,7 +201,7 @@ fn open(mut kit: Kit, music: Res<MusicOn>, loudness: Res<Loudness>, lock: Res<Sh
             for (i, game) in GAMES.iter().enumerate() {
                 let col = (i % COLUMNS) as f32 - (COLUMNS as f32 - 1.0) / 2.0;
                 let row = (i / COLUMNS) as f32;
-                let at = Vec2::new(col * (TILE.x + GAP), 185.0 - row * (TILE.y + GAP));
+                let at = Vec2::new(col * (TILE.x + GAP), 240.0 - row * (TILE.y + GAP));
                 root.spawn((
                     Button {
                         index: i,
@@ -179,20 +209,20 @@ fn open(mut kit: Kit, music: Res<MusicOn>, loudness: Res<Loudness>, lock: Res<Sh
                         at,
                         size: TILE,
                     },
-                    art.card(TILE, PALETTE[[0, 1, 2, 3, 4, 5, 6, 7, 0, 5][i]]),
+                    art.card(TILE, tile_color(i)),
                     Transform::from_translation(at.extend(1.0)),
                     children![
                         (
-                            art.emoji(game.icon, 175.0),
-                            Transform::from_xyz(0.0, 38.0, 0.1)
+                            art.emoji(game.icon, 122.0),
+                            Transform::from_xyz(0.0, 26.0, 0.1)
                         ),
                         (
-                            art.text(game.name, 46.0, Color::WHITE),
+                            art.text(game.name, 42.0, Color::WHITE),
                             Text2dShadow {
                                 offset: Vec2::new(0.0, -4.0),
                                 color: Color::srgba(0.0, 0.0, 0.0, 0.4)
                             },
-                            Transform::from_xyz(0.0, -104.0, 0.1)
+                            Transform::from_xyz(0.0, -68.0, 0.1)
                         ),
                     ],
                 ));
@@ -248,6 +278,15 @@ fn open(mut kit: Kit, music: Res<MusicOn>, loudness: Res<Loudness>, lock: Res<Sh
                 ));
             }
         });
+}
+
+/// Rainbow colours for playing, dark screens for the grown-ups' programs.
+fn tile_color(game: usize) -> Color {
+    if GAMES[game].scene.working() {
+        Color::srgb(0.11, 0.13, 0.22)
+    } else {
+        PALETTE[[0, 1, 2, 3, 4, 5, 6, 7, 0, 5][game % 10]]
+    }
 }
 
 fn label(action: Action, music: bool, loudness: Loudness) -> String {

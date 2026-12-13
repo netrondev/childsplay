@@ -102,7 +102,7 @@ fn pop_things_in(
         at.scale = flat(if t <= 0.0 { 0.0 } else { pop_in(t).max(0.0) });
         if t >= 1.0 {
             at.scale = Vec3::ONE;
-            commands.entity(entity).remove::<PopIn>();
+            commands.entity(entity).try_remove::<PopIn>();
         }
     }
 }
@@ -195,6 +195,11 @@ impl Kit<'_, '_> {
 
     /// A shower of paper confetti and pictures.
     pub fn confetti(&mut self, pos: Vec2, n: usize, pictures: &[Emoji]) {
+        self.confetti_at(pos.extend(41.0), n, pictures);
+    }
+
+    /// Confetti at a depth, to keep it behind something.
+    pub fn confetti_at(&mut self, pos: Vec3, n: usize, pictures: &[Emoji]) {
         for i in 0..n {
             let vel = Vec2::new(rnd(-650.0, 650.0), rnd(150.0, 1150.0));
             let (sprite, spin) = if i % 4 == 0 && !pictures.is_empty() {
@@ -215,7 +220,7 @@ impl Kit<'_, '_> {
                 spin,
                 ..Particle::new(vel, rnd(1.2, 2.2))
             };
-            self.particle_with(pos, 41.0, sprite, particle);
+            self.particle_with(pos.truncate(), pos.z, sprite, particle);
         }
     }
 

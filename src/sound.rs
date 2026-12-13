@@ -28,8 +28,22 @@ pub enum Play {
     Firework,
     Chime,
     Tada,
+    /// A key on a computer keyboard.
+    Key,
+    /// A mouse button.
+    Tick,
+    /// Something is sent, or slides away.
+    Whoosh,
+    /// A message arrives.
+    Ding,
+    /// A video call rings.
+    Ring,
     /// A spoken clip, cutting off whatever was being said.
     Say(&'static str),
+    /// An announcement: other words and animals wait until it was heard.
+    Tell(&'static str),
+    /// A word that is only said when nobody else is speaking.
+    Mutter(&'static str),
     /// An animal recording, cutting off the previous animal and any speech.
     Animal(&'static str),
 }
@@ -48,8 +62,29 @@ struct Bank {
 #[derive(Resource)]
 pub struct MusicOn(pub bool);
 
+/// Speech, and when it started.
 #[derive(Component)]
-struct Voice;
+struct Voice(f32, Speech);
+
+#[derive(Clone, Copy, PartialEq)]
+enum Speech {
+    Announcement,
+    Word,
+    Animal,
+}
+
+impl Speech {
+    /// Nobody is interrupted before this many seconds. Otherwise mashing turns
+    /// every word into its first letter.
+    fn least(self, next: Speech) -> f32 {
+        match (self, next) {
+            (Speech::Announcement, _) => 2.0,
+            // The animal that was just pressed is heard soon.
+            (Speech::Animal, Speech::Animal) => 0.45,
+            _ => 1.2,
+        }
+    }
+}
 
 #[derive(Component)]
 struct Effect {
@@ -214,6 +249,55 @@ fn load(mut commands: Commands, mut sounds: ResMut<Assets<AudioSource>>) {
                 (run + chord) * 0.26
             }),
         ),
+        (
+            "key",
+            wav(0.12, |t| {
+                // The click of the key, then the thud as it lands.
+                let click = rnd(-1.0, 1.0) * (-t * 320.0).exp() * 0.5;
+                let land = t - 0.012;
+                let thud = if land > 0.0 {
+                    ((TAU * 210.0 * land).sin() * 0.6 + rnd(-0.25, 0.25)) * (-land * 75.0).exp()
+                } else {
+                    0.0
+                };
+                click + thud
+            }),
+        ),
+        (
+            "tick",
+            wav(0.06, |t| {
+                let tick = |t: f32| {
+                    if t > 0.0 {
+                        ((TAU * 1900.0 * t).sin() * 0.5 + rnd(-0.4, 0.4)) * (-t * 420.0).exp()
+                    } else {
+                        0.0
+                    }
+                };
+                tick(t) + 0.6 * tick(t - 0.035)
+            }),
+        ),
+        (
+            "whoosh",
+            smooth_noise(0.4, 0.2, |t| (t / 0.4 * PI).sin().powi(2) * 1.6),
+        ),
+        (
+            "ding",
+            wav(0.8, |t| {
+                (music_box(pitch(9), t) + music_box(pitch(12), t - 0.12)) * 0.35 * fade_out(t, 0.8)
+            }),
+        ),
+        (
+            "ring",
+            wav(1.4, |t| {
+                [5, 8, 10, 8, 5, 8]
+                    .iter()
+                    .enumerate()
+                    .map(|(i, n)| music_box(pitch(*n), t - i as f32 * 0.16))
+                    .sum::<f32>()
+                    * 0.3
+                    * fade_out(t, 1.4)
+            }),
+        ),
     ]
     .into_iter()
     .map(|(name, bytes)| (name, add(bytes)))
@@ -259,21 +343,32 @@ fn play(
     time: Res<Time<Real>>,
     mut queue: MessageReader<Play>,
     playing: Query<(Entity, &Effect)>,
-    speaking: Query<Entity, With<Voice>>,
+    speaking: Query<(Entity, &Voice)>,
+    mut waiting: Local<Option<(Handle<AudioSource>, Speech)>>,
 ) {
     let mut old: Vec<_> = playing.iter().collect();
     old.sort_by(|a, b| b.1.born.total_cmp(&a.1.born));
-    let mut voice = None;
     let mut started: Vec<Play> = Vec::new();
     for sound in queue.read() {
         let effect = |name| bank.effects.get(name);
         let (handle, volume, speed) = match *sound {
-            Play::Say(name) => {
-                voice = bank.voice.get(name);
+            Play::Mutter(name) => {
+                if speaking.is_empty() && waiting.is_none() {
+                    *waiting = bank.voice.get(name).cloned().map(|v| (v, Speech::Word));
+                }
                 continue;
             }
-            Play::Animal(name) => {
-                voice = bank.animals.get(name);
+            Play::Say(name) | Play::Tell(name) | Play::Animal(name) => {
+                let (clips, speech) = match sound {
+                    Play::Tell(_) => (&bank.voice, Speech::Announcement),
+                    Play::Animal(_) => (&bank.animals, Speech::Animal),
+                    _ => (&bank.voice, Speech::Word),
+                };
+                // The newest goes first, but never before an announcement.
+                let told = matches!(*waiting, Some((_, Speech::Announcement)));
+                if !told || speech == Speech::Announcement {
+                    *waiting = clips.get(name).cloned().map(|v| (v, speech));
+                }
                 continue;
             }
             Play::Note(i) => (Some(&bank.notes[i % NOTES]), 0.55, 1.0),
@@ -286,6 +381,11 @@ fn play(
             Play::Firework => (effect("firework"), 0.4, rnd(0.7, 1.2)),
             Play::Chime => (effect("chime"), 0.45, 1.0),
             Play::Tada => (effect("tada"), 0.5, 1.0),
+            Play::Key => (effect("key"), 0.6, rnd(0.8, 1.2)),
+            Play::Tick => (effect("tick"), 0.5, 1.0),
+            Play::Whoosh => (effect("whoosh"), 0.45, rnd(0.95, 1.1)),
+            Play::Ding => (effect("ding"), 0.5, 1.0),
+            Play::Ring => (effect("ring"), 0.45, 1.0),
         };
         let keep = matches!(sound, Play::Tada);
         let full = started.len() >= PER_FRAME && !keep;
@@ -311,13 +411,15 @@ fn play(
                 .with_speed(speed),
         ));
     }
-    if let Some(handle) = voice {
-        for old in &speaking {
+    let now = time.elapsed_secs();
+    let busy = |next| speaking.iter().any(|(_, v)| now - v.0 < v.1.least(next));
+    if let Some((handle, speech)) = waiting.take_if(|next| !busy(next.1)) {
+        for (old, _) in &speaking {
             commands.entity(old).try_despawn();
         }
         commands.spawn((
-            Voice,
-            AudioPlayer(handle.clone()),
+            Voice(now, speech),
+            AudioPlayer(handle),
             PlaybackSettings::DESPAWN.with_volume(Volume::Linear(0.9)),
         ));
     }
@@ -331,7 +433,8 @@ fn play_tune(
     playing: Query<Entity, With<Tune>>,
 ) {
     // In these games the children make the sounds.
-    let want = on.0 && !matches!(scene.get(), Scene::Music | Scene::Animals);
+    // Grown-ups' programs are quiet, so that the keys can be heard.
+    let want = on.0 && !matches!(scene.get(), Scene::Music | Scene::Animals) && !scene.working();
     match (want, playing.iter().next()) {
         (true, None) => {
             commands.spawn((

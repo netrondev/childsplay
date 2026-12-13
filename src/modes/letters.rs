@@ -12,7 +12,7 @@ use crate::{
 use bevy::prelude::*;
 
 /// Letter, voice clip, word and picture.
-const LETTERS: [(char, &str, &str, Emoji); 26] = [
+pub(super) const LETTERS: [(char, &str, &str, Emoji); 26] = [
     ('A', "A", "Apple", emoji::APPLE),
     ('B', "B", "Ball", emoji::BALL),
     ('C', "C", "Cat", emoji::CAT),
