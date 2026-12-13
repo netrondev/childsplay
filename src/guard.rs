@@ -9,8 +9,12 @@ use crate::{
     art::{Art, PALETTE},
 };
 use bevy::{
+    asset::RenderAssetUsages,
     prelude::*,
-    window::{CursorGrabMode, CursorOptions, PrimaryWindow},
+    render::render_resource::{Extent3d, TextureDimension, TextureFormat},
+    window::{
+        CursorGrabMode, CursorIcon, CursorOptions, CustomCursor, CustomCursorImage, PrimaryWindow,
+    },
 };
 
 pub const HOLD_SECONDS: f32 = 5.0;
@@ -63,6 +67,9 @@ pub fn plugin(app: &mut App) {
         .add_systems(Startup, spawn_panel)
         .add_systems(Update, (watch_esc, draw_panel).chain())
         .add_systems(Update, hold_mouse.run_if(state_changed::<Scene>));
+    if BLANK_CURSOR {
+        app.add_systems(Startup, blank_cursor);
+    }
     #[cfg(target_os = "linux")]
     app.add_plugins(wayland::plugin);
 }
@@ -128,12 +135,44 @@ fn draw_panel(
     }
 }
 
+/// On Windows, winit pins a hidden mouse to the middle of the window as soon as
+/// it is confined, so it can't move at all. There the system's cursor is shown
+/// during a game, but with nothing on it.
+const BLANK_CURSOR: bool = cfg!(windows);
+
+fn blank_cursor(
+    mut commands: Commands,
+    mut images: ResMut<Assets<Image>>,
+    window: Single<Entity, With<PrimaryWindow>>,
+) {
+    let size = Extent3d {
+        width: 32,
+        height: 32,
+        depth_or_array_layers: 1,
+    };
+    let handle = images.add(Image::new_fill(
+        size,
+        TextureDimension::D2,
+        &[0; 4],
+        TextureFormat::Rgba8UnormSrgb,
+        RenderAssetUsages::MAIN_WORLD,
+    ));
+    commands
+        .entity(*window)
+        .insert(CursorIcon::Custom(CustomCursor::Image(CustomCursorImage {
+            handle,
+            ..default()
+        })));
+}
+
 fn hold_mouse(
     scene: Res<State<Scene>>,
     mut cursor: Query<&mut CursorOptions, With<PrimaryWindow>>,
 ) {
     if let Ok(mut cursor) = cursor.single_mut() {
-        cursor.grab_mode = if scene.in_game() {
+        let playing = scene.in_game();
+        cursor.visible = playing && BLANK_CURSOR;
+        cursor.grab_mode = if playing {
             CursorGrabMode::Confined
         } else {
             CursorGrabMode::None
